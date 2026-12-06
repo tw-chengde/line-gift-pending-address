@@ -55,4 +55,4 @@ Pushing to `main` triggers Cloud Build (`cloudbuild.yaml`): build image → push
 
 - Service account, secrets, `--send`, retries and timeout live in `cloudbuild.yaml`.
 - Plain environment variables (`MAIL_SENDER`, reminder days, mail templates, `GEMINI_MODEL`, …) are set in the Cloud Run console and are preserved across deploys — do not add them to `cloudbuild.yaml`.
-- The `Dockerfile` build stage (`rust:1-slim-trixie`) and runtime stage (`distroless/cc-debian13`) must stay on the same Debian release so glibc versions match.
+- The `Dockerfile` builds a fully static binary (`x86_64-unknown-linux-musl`) and runs it on `distroless/static-debian13`, which ships no shared libraries (no glibc, no OpenSSL), so Artifact Registry vulnerability scans don't flag system libraries the binary never loads. Keep TLS on rustls with the bundled `webpki-roots` (no `native-tls`, no system CA store), and keep the binary static (`ldd` must say "statically linked"). A dependency that needs glibc or a system library would mean going back to a `distroless/cc` runtime image.
